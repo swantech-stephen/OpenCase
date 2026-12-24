@@ -1,3 +1,6 @@
+// Phone apps and Testify (#1428): which apps' words become a Testify note
+const test = require("node:test");
+const assert = require("node:assert/strict");
 
 test("what was written in a phone app is a Testify note; a tap with no words, a witness's words and a receipt are not", () => {
   const A = require("../modules/companion-apps");
