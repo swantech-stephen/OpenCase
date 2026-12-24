@@ -13,6 +13,7 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 ### Changed
 
 - **What you write on the phone is a Testify note too.** A note typed in Call notes, the Recovery diary, Exchange log, Court day, Repairs, Work hours, Farm log, Walkthrough or Mail and service still fills its own record, and now also lands in Testify with its photos.
+- **"What happened" in any window is a Testify note.** When you write in a window's What happened box (a dog bite, a scam, a billing dispute), the words are also kept as one Testify note named for that window; writing in the box again changes that note.
 - **Your Testify notes are your statements.** My statements lists every Testify note next to what you told the chat and the interview, the agent reads them before it asks you anything, and a statement typed there is saved as a Testify note.
 
 ## 1.1.0

@@ -322,6 +322,7 @@ import "./testimony.js";
 import "./open-testimony.js";
 import "./testify.js";
 import "./open-testify.js";
+import "./testify-fields.js";
 import "./open-testify-phone.js";
 import "./date-input.js";
 import "./experts.js";
