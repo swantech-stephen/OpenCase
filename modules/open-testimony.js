@@ -45,7 +45,7 @@ window.renderTestimonyPanel = function renderTestimonyPanel({ first = false } = 
         <p class="ts-text">${esc(s.text).replace(/\n/g, "<br>")}</p>
         <div class="ts-actions">${s.source === "interview"
           ? `<button type="button" class="btn btn-sm ts-interview">Open the interview</button>`
-          : s.source === "testify" ? `<button type="button" class="btn btn-sm ts-testify">Open in Testify (${esc(s.note)})</button>`
+          : s.note ? `<button type="button" class="btn btn-sm ts-testify">Open in Testify (${esc(s.note)})</button>`
           : `<button type="button" class="btn btn-sm ts-edit">Edit</button><button type="button" class="btn btn-sm ts-remove">Remove</button>`}</div>
       </li>`).join("") || `<li class="ts-empty">${q ? "Nothing here mentions that." : "Nothing yet. Tell the chat or the case interview what happened, or add a statement above."}</li>`}</ol>
     <h3 class="ts-heading">Case memory <span class="ts-count">${total.notes}</span></h3>
@@ -61,6 +61,28 @@ window.renderTestimonyPanel = function renderTestimonyPanel({ first = false } = 
       </li>`).join("") || `<li class="ts-empty">No notes yet.</li>`}</ul>
     <div class="ts-bar"><input class="field-input ts-note-new" maxlength="${Testimony.MAX_NOTE}" placeholder="A fact to keep in mind, such as who someone is" aria-label="New Case memory note"><button type="button" class="btn ts-note-add">Add note</button></div>`;
   if (focused) { const s = wrap.querySelector(".ts-search"); s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
+};
+
+/**
+ * Keeps what the person said as a Testify note (#1428): a chat message that tells what happened, a story told to be
+ * split into facts, an answer to one of the AI's questions. One list holds everything they have put down; My
+ * statements shows it with where it was said. Returns the note, or null when it was a request, empty or already kept.
+ */
+window.keepStatement = function keepStatement(text, { source = "chat", ref = "", force = false } = {}) {
+  const t = String(text || "").trim();
+  if (!t || !window.Testimony || !window.Testify) return null;
+  if (!force && source === "chat" && !Testimony.looksLikeTestimony(t)) return null;
+  const norm = x => String(x).replace(/\s+/g, " ").trim().toLowerCase();
+  if (Testimony.all(caseData).some(s => norm(s.text) === norm(t))) return null;
+  const out = Testify.add(caseData, { text: t }, { source: source === "chat" ? "chat" : "computer", ref: ref || Testimony.SOURCES[source] || "" });
+  if (!out.note) return null;
+  out.note.said = Testimony.SOURCES[source] ? source : "typed";
+  // The lists a kept memory note needs exist from here on, so the agent making them later isn't a change to undo
+  if (!Array.isArray(caseData.testimony)) caseData.testimony = [];
+  if (!Array.isArray(caseData.caseMemory)) caseData.caseMemory = [];
+  // The fingerprint takes a moment; the note is already in the list. keepStatementDone settles when it is on.
+  window.keepStatementDone = testifyHash(out.note).then(h => { out.note.sha256 = h || ""; saveCaseState(); }).catch(() => {});
+  return out.note;
 };
 
 function testimonyChanged() {

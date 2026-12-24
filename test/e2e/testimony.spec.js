@@ -17,7 +17,10 @@ test("the chat keeps what you said, the agent proposes a note you keep, and the 
   await page.waitForFunction(() => !window.caseChatRun, null, { timeout: 20_000 });
 
   // Saved word for word; the note is only proposed
-  expect(await page.evaluate(() => caseData.testimony.map(s => [s.text, s.source]))).toEqual([[said, "chat"]]);
+  // It is a Testify note (#1428), and My statements lists it as said in the chat
+  expect(await page.evaluate(() => caseData.testify.map(n => [n.text, n.source, n.said, n.ref]))).toEqual([[said, "chat", "chat", "Chat message 1"]]);
+  expect(await page.evaluate(() => Testimony.all(caseData).map(s => [s.text, s.source, s.note]))).toEqual([[said, "chat", "T1"]]);
+  await expect.poll(() => page.evaluate(() => caseData.testify[0].sha256)).toMatch(/^[0-9a-f]{64}$/);
   const offer = page.locator("#chatMessages .chat-memory-offer");
   await expect(offer).toContainText("Dale, is the landlord's brother");
   expect(await page.evaluate(() => Testimony.kept(caseData).length)).toBe(0);
@@ -31,41 +34,43 @@ test("the chat keeps what you said, the agent proposes a note you keep, and the 
   await page.fill("#chatInput", "Draft a letter asking for the new key");
   await page.press("#chatInput", "Enter");
   await page.waitForFunction(() => !window.caseChatRun, null, { timeout: 20_000 });
-  expect(await page.evaluate(() => caseData.testimony.length)).toBe(1);
+  expect(await page.evaluate(() => caseData.testify.length)).toBe(1);
   const system = model.requests[model.requests.length - 1].messages[0].content;
   expect(system).toContain("CASE MEMORY");
   expect(system).toContain("Dale, is the landlord's brother");
   expect(system).toContain("WHAT THE USER HAS ALREADY TOLD YOU");
   expect(system).toContain("changed the locks on May 3");
 
-  // The panel: the statement, an added one, an edit, and the note
-  await page.evaluate(() => { openTestimony(); });
+  // The panel: the statement, an added one, an edit of one kept before Testify held them, and the note
+  await page.evaluate(() => { Testimony.record(caseData, "The heat was out all of January.", { source: "typed", force: true, at: Date.parse("2026-01-31") }); openTestimony(); });
   const dlg = page.locator(".app-dialog:has(.ts)");
-  await expect(dlg.locator(".ts-item")).toHaveCount(1);
+  await expect(dlg.locator(".ts-item")).toHaveCount(2);
   await expect(dlg.locator(".ts-item").first()).toContainText("changed the locks on May 3");
+  await expect(dlg.locator(".ts-item .ts-source").first()).toHaveText("Chat");
+  await expect(dlg.locator(".ts-item").first().getByRole("button", { name: "Open in Testify (T1)" })).toBeVisible();
   await dlg.locator(".ts-new summary").click();
   await dlg.locator(".ts-new-text").fill("I reported the leak to Dale by text on April 2.");
   await dlg.locator(".ts-add").click();
-  await expect(dlg.locator(".ts-item")).toHaveCount(2);
+  await expect(dlg.locator(".ts-item")).toHaveCount(3);
   await expect(dlg.locator(".ts-item").first()).toContainText("reported the leak");
   // What is typed here is a Testify note (#1428): it shows on the sheet, and is changed in Testify
   await expect(dlg.locator(".ts-item .ts-source").first()).toHaveText("Testify");
-  await expect(dlg.locator(".ts-item").first().getByRole("button", { name: "Open in Testify (T1)" })).toBeVisible();
-  expect(await page.evaluate(() => [caseData.testify.length, caseData.testify[0].text, caseData.testify[0].ref, caseData.testimony.length])).toEqual([1, "I reported the leak to Dale by text on April 2.", "My statements", 1]);
+  await expect(dlg.locator(".ts-item").first().getByRole("button", { name: "Open in Testify (T2)" })).toBeVisible();
+  expect(await page.evaluate(() => [caseData.testify.length, caseData.testify[1].text, caseData.testify[1].ref, caseData.testimony.length])).toEqual([2, "I reported the leak to Dale by text on April 2.", "My statements", 1]);
   await dlg.locator(".ts-search").fill("leak");
   await expect(dlg.locator(".ts-item")).toHaveCount(1);
   await dlg.locator(".ts-search").fill("");
-  await dlg.locator(".ts-item").nth(1).getByRole("button", { name: "Edit" }).click();
-  await dlg.locator(".ts-edit-text").fill("My landlord changed the locks on May 3, 2026 while I was at work.");
+  await dlg.locator(".ts-item").nth(2).getByRole("button", { name: "Edit" }).click();
+  await dlg.locator(".ts-edit-text").fill("The heat was out all of January 2026.");
   await dlg.locator(".ts-save").click();
-  await expect(dlg.locator(".ts-item").nth(1)).toContainText("May 3, 2026");
+  await expect(dlg.locator(".ts-item").nth(2)).toContainText("January 2026");
   await expect(dlg.locator(".ts-note")).toHaveCount(1);
   await dlg.locator(".ts-note-new").fill("Exhibit 3 photos are from the bedroom ceiling");
   await dlg.locator(".ts-note-add").click();
   await expect(dlg.locator(".ts-note")).toHaveCount(2);
   if (process.env.TS_SHOT) await page.screenshot({ path: process.env.TS_SHOT });
   await dlg.getByRole("button", { name: "Close" }).click();
-  expect(await page.evaluate(() => Testimony.counts(caseData))).toEqual({ statements: 2, notes: 2, pending: 0 });
+  expect(await page.evaluate(() => Testimony.counts(caseData))).toEqual({ statements: 3, notes: 2, pending: 0 });
 });
 
 test("the agent reads your statements back with read_my_statements", async ({ page }) => {

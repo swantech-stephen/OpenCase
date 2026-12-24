@@ -12,6 +12,7 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 
 ### Changed
 
+- **What you tell the chat is a Testify note.** A chat message that says what happened, a story you tell to be split into facts, and an answer to one of the AI's questions are each kept as a Testify note, fingerprinted like the rest. My statements still shows where each was said.
 - **Your Testify notes are your statements.** My statements lists every Testify note next to what you told the chat and the interview, the agent reads them before it asks you anything, and a statement typed there is saved as a Testify note.
 
 ## 1.1.0
