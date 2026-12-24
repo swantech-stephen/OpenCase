@@ -12,6 +12,9 @@ const path = require("path");
 const Runner = require("./runner");
 const Updates = require("./updates");
 
+// A copy built under the earlier name kept its data in the "OpenCase" folder: keep using it, so nothing is left behind
+const OLD_DATA = path.join(app.getPath("appData"), "OpenCase");
+if (!fs.existsSync(path.join(app.getPath("userData"), "desktop.json")) && fs.existsSync(path.join(OLD_DATA, "desktop.json"))) app.setPath("userData", OLD_DATA);
 const DATA = app.getPath("userData");
 const SETTINGS = path.join(DATA, "desktop.json");
 const MODELS_DIR = path.join(DATA, "models");
