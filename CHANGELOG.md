@@ -4,7 +4,9 @@ What changed in each release, in the words of someone using it. The newest relea
 
 A new entry starts from `npm run changelog`, which lists what was merged since the last release; rewrite that list by what a user would notice, under **New**, **Changed** and **Fixed**. When a `v*` tag is pushed, the entry for that version becomes the release's notes.
 
-## Unreleased
+## 1.1.0
+
+SuperSuit as everyone's record keeper: records for a home, a farm or a business get their own words and their own tools, and Testify becomes the one place for what you write down.
 
 ### New
 
@@ -15,16 +17,21 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 - **Work your records.** Four playbooks for records (where things stand, close out the month, tax time, before sharing), offered on the main screen when their time comes.
 - **Search all matters** now includes matters shared with you.
 - **Reader bench** rates a model on naming papers.
+- **Take a note from a page.** In the page viewer, drag a square around what matters: its words are read and saved as a Testify note that names the document and page.
+- **Testify on the phone** takes when it happened, where and who was there.
 
 ### Changed
 
 - **Testify is the journal.** One place for notes: a note can say when it happened, where and who was there, and the log prints with fingerprints. The separate incident journal is gone from the menus; its entries moved into Testify with their old numbers and fingerprints.
 - The landing page shows both sides at the top: cases and records.
 - The farm sample has a payment to link and one with no paper.
+- **The agent says less.** Replies are a paragraph or two, and next steps come as buttons under the reply that you can click.
+- **The Claude Code plugin is named supersuit.** Install `supersuit@supersuit`; settings made under the earlier name are still read.
+- With offline mode on, the case map no longer loads its street map from the internet; the pins stay.
 
 ### Fixed
 
-- Tests that failed in the evening or on certain days now fix the clock.
+- Dates stamped "today" used the UTC day, so in the evening in the Americas some read tomorrow. They use your own day now.
 
 ## 1.0.0
 
