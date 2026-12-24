@@ -12,7 +12,7 @@ async function main() {
   const out = path.join(__dirname, "runner");
   fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(out, { recursive: true });
-  const headers = { "User-Agent": "opencase-desktop-build", Accept: "application/vnd.github+json" };
+  const headers = { "User-Agent": "supersuit-desktop-build", Accept: "application/vnd.github+json" };
   if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
   // The newest release that has a build for this system: the very latest one doesn't always
   const res0 = await fetch("https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=30", { headers });

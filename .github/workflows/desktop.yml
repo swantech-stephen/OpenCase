@@ -37,6 +37,11 @@ jobs:
         env:
           SIGNED: ${{ (secrets.WIN_CSC_LINK != '' && secrets.MAC_CSC_LINK != '') && 'yes' || '' }}
         run: node "../dev tools/release-notes.js" "$GITHUB_REF_NAME" $([ -z "$SIGNED" ] && echo --unsigned) > release-notes.md
+      # A build started by hand has no tag: the installer still needs the file, so it gets this version's entry if
+      # the changelog has one
+      - name: Release notes for a build started by hand
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        run: node "../dev tools/release-notes.js" "v$(node -p "require('./package.json').version")" --unsigned > release-notes.md || echo "A test build, not a release." > release-notes.md
       - run: npm install
       - run: node fetch-runner.js
         env:
@@ -68,7 +73,7 @@ jobs:
         run: gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --notes-file release-notes.md
       - uses: actions/upload-artifact@v4
         with:
-          name: opencase-desktop-${{ matrix.os }}
+          name: supersuit-desktop-${{ matrix.os }}
           path: |
             desktop/dist/*.exe
             desktop/dist/*.dmg
