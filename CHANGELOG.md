@@ -4,6 +4,12 @@ What changed in each release, in the words of someone using it. The newest relea
 
 A new entry starts from `npm run changelog`, which lists what was merged since the last release; rewrite that list by what a user would notice, under **New**, **Changed** and **Fixed**. When a `v*` tag is pushed, the entry for that version becomes the release's notes.
 
+## Unreleased
+
+### Changed
+
+- **Your Testify notes are your statements.** My statements lists every Testify note next to what you told the chat and the interview, the agent reads them before it asks you anything, and a statement typed there is saved as a Testify note.
+
 ## 1.1.0
 
 SuperSuit as everyone's record keeper: records for a home, a farm or a business get their own words and their own tools, and Testify becomes the one place for what you write down.
