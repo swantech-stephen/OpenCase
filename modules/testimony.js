@@ -22,7 +22,7 @@
   const MAX_STATEMENT = 20000;
   const MAX_NOTE = 400;
   const MAX_ITEMS = 2000;
-  const SOURCES = { chat: "Chat", interview: "Case interview", story: "Tell your story", typed: "Typed in" };
+  const SOURCES = { chat: "Chat", interview: "Case interview", story: "Tell your story", typed: "Typed in", testify: "Testify" };
   const STOP = new Set("a an and are as at be been but by can could did do does for from had has have he her his i if in into is it its me my of on or our she so that the their them then there they this to was we were what when where which who will with would you your".split(" "));
 
   const REQUEST_START = /^(please\s+)?(draft|write|make|create|generate|find|search|look|show|list|run|open|add|remove|delete|explain|summari[sz]e|check|review|compare|translate|format|fix|update|change|help|tell me|give me|can you|could you|would you|will you|how (do|can|should|would)|what (is|are|does|should)|is there|are there|should i|do i)\b/i;
@@ -82,15 +82,28 @@
     return out;
   }
 
-  /** Every statement, oldest first: { id, text, source, at, question?, ref?, turn? } */
+  /**
+   * Testify notes as statements (#1428): what the person jotted down is what they've said. Read live, so an edit in
+   * Testify shows here. Archived notes, notes with no words, and a note already sent to the sheet are left out.
+   */
+  function testifyStatements(caseData) {
+    const notes = caseData && Array.isArray(caseData.testify) ? caseData.testify : [];
+    const sent = new Set(peek(caseData).statements.map(s => str(s.ref)).filter(r => /^Testify /.test(r)).map(r => r.slice(8)));
+    return notes.filter(n => n && !n.archived && str(n.text).trim() && !sent.has(n.id)).map(n => {
+      const extra = [str(n.where).trim() ? `Where: ${str(n.where).trim()}` : "", Array.isArray(n.who) && n.who.length ? `Who was there: ${n.who.join(", ")}` : ""].filter(Boolean);
+      return { id: `tf-${n.id}`, text: `${str(n.text).trim()}${extra.length ? `\n(${extra.join(". ")})` : ""}`, source: "testify", at: Date.parse(n.at || n.createdAt) || 0, note: n.id };
+    });
+  }
+
+  /** Every statement, oldest first: { id, text, source, at, question?, ref?, turn?, note? } */
   function all(caseData) {
     const { statements } = peek(caseData);
-    return [...statements.map(s => ({ ...s })), ...interviewStatements(caseData)].sort((a, b) => (a.at || 0) - (b.at || 0));
+    return [...statements.map(s => ({ ...s })), ...interviewStatements(caseData), ...testifyStatements(caseData)].sort((a, b) => (a.at || 0) - (b.at || 0));
   }
 
   function edit(caseData, id, text) {
     const s = lists(caseData).statements.find(x => x.id === id);
-    if (!s) return { error: "That statement isn't on the sheet (an interview answer is edited in the interview)." };
+    if (!s) return { error: /^tf-/.test(str(id)) ? "That is a Testify note: change it in Testify, where its earlier wording is kept." : "That statement isn't on the sheet (an interview answer is edited in the interview)." };
     const t = str(text).trim();
     if (!t) return { error: "A statement can't be empty. Remove it instead." };
     s.text = t.slice(0, MAX_STATEMENT);
@@ -101,7 +114,7 @@
   function remove(caseData, id) {
     const list = lists(caseData).statements;
     const i = list.findIndex(x => x.id === id);
-    if (i < 0) return { error: "That statement isn't on the sheet." };
+    if (i < 0) return { error: /^tf-/.test(str(id)) ? "That is a Testify note: remove or archive it in Testify." : "That statement isn't on the sheet." };
     list.splice(i, 1);
     return { ok: true };
   }
@@ -231,5 +244,5 @@
     return { statements: all(caseData).length, notes: kept(caseData).length, pending: pending(caseData).length };
   }
 
-  return { SOURCES, MAX_NOTE, looksLikeTestimony, record, interviewStatements, all, edit, remove, addNote, setNote, removeNote, kept, pending, search, contextBlock, sheetText, counts };
+  return { SOURCES, MAX_NOTE, looksLikeTestimony, record, interviewStatements, testifyStatements, all, edit, remove, addNote, setNote, removeNote, kept, pending, search, contextBlock, sheetText, counts };
 });

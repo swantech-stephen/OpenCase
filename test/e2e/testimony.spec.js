@@ -48,14 +48,17 @@ test("the chat keeps what you said, the agent proposes a note you keep, and the 
   await dlg.locator(".ts-add").click();
   await expect(dlg.locator(".ts-item")).toHaveCount(2);
   await expect(dlg.locator(".ts-item").first()).toContainText("reported the leak");
-  await expect(dlg.locator(".ts-item .ts-source").first()).toHaveText("Typed in");
+  // What is typed here is a Testify note (#1428): it shows on the sheet, and is changed in Testify
+  await expect(dlg.locator(".ts-item .ts-source").first()).toHaveText("Testify");
+  await expect(dlg.locator(".ts-item").first().getByRole("button", { name: "Open in Testify (T1)" })).toBeVisible();
+  expect(await page.evaluate(() => [caseData.testify.length, caseData.testify[0].text, caseData.testify[0].ref, caseData.testimony.length])).toEqual([1, "I reported the leak to Dale by text on April 2.", "My statements", 1]);
   await dlg.locator(".ts-search").fill("leak");
   await expect(dlg.locator(".ts-item")).toHaveCount(1);
   await dlg.locator(".ts-search").fill("");
-  await dlg.locator(".ts-item").first().getByRole("button", { name: "Edit" }).click();
-  await dlg.locator(".ts-edit-text").fill("I reported the leak to Dale by text on April 2, 2026.");
+  await dlg.locator(".ts-item").nth(1).getByRole("button", { name: "Edit" }).click();
+  await dlg.locator(".ts-edit-text").fill("My landlord changed the locks on May 3, 2026 while I was at work.");
   await dlg.locator(".ts-save").click();
-  await expect(dlg.locator(".ts-item").first()).toContainText("April 2, 2026");
+  await expect(dlg.locator(".ts-item").nth(1)).toContainText("May 3, 2026");
   await expect(dlg.locator(".ts-note")).toHaveCount(1);
   await dlg.locator(".ts-note-new").fill("Exhibit 3 photos are from the bedroom ceiling");
   await dlg.locator(".ts-note-add").click();
