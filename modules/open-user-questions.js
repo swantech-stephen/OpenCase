@@ -29,7 +29,7 @@ window.answerUserQuestion = function answerUserQuestion(id, text, { resume = tru
   const r = UserQuestions.answer(caseData, id, text);
   if (r.error) return r;
   const q = r.question;
-  if (window.Testimony) Testimony.record(caseData, UserQuestions.statementOf(q), { source: "typed", force: true, ref: `Answer to ${q.id}${via === "phone" ? " (on the phone)" : ""}` });
+  if (window.keepStatement) keepStatement(UserQuestions.statementOf(q), { source: "typed", force: true, ref: `Answer to ${q.id}${via === "phone" ? " (on the phone)" : ""}` });
   saveCaseState();
   renderUserQuestionsBadge();
   syncQuestionsToPhone();

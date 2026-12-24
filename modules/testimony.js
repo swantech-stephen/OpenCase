@@ -91,7 +91,7 @@
     const sent = new Set(peek(caseData).statements.map(s => str(s.ref)).filter(r => /^Testify /.test(r)).map(r => r.slice(8)));
     return notes.filter(n => n && !n.archived && str(n.text).trim() && !sent.has(n.id)).map(n => {
       const extra = [str(n.where).trim() ? `Where: ${str(n.where).trim()}` : "", Array.isArray(n.who) && n.who.length ? `Who was there: ${n.who.join(", ")}` : ""].filter(Boolean);
-      return { id: `tf-${n.id}`, text: `${str(n.text).trim()}${extra.length ? `\n(${extra.join(". ")})` : ""}`, source: "testify", at: Date.parse(n.at || n.createdAt) || 0, note: n.id };
+      return { id: `tf-${n.id}`, text: `${str(n.text).trim()}${extra.length ? `\n(${extra.join(". ")})` : ""}`, source: SOURCES[n.said] && n.said !== "testify" ? n.said : "testify", at: Date.parse(n.at || n.createdAt) || 0, note: n.id, ...(str(n.ref).trim() ? { ref: str(n.ref).trim() } : {}) };
     });
   }
 
