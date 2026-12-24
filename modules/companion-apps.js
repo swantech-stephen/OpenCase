@@ -661,6 +661,16 @@
   const localDay = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
   /** One line of a Quick log tap as it reads in the incident journal */
+  // What a person wrote on the phone, whichever app they wrote it in, is also a Testify note (#1428). These are
+  // the apps whose words are the person's own account; a witness's words and a receipt's label are not.
+  const NOTE_KINDS = { diary: "Recovery diary", exchange: "Exchange log", call: "Call notes", note: "Court day", repair: "Repairs", punch: "Work hours", farm: "Farm log", room: "Walkthrough", mail: "Mail and service" };
+  /** The Testify note for what was written in a phone app: "Call notes: <their words>", or "" when nothing was written */
+  function testifyText(item) {
+    const label = NOTE_KINDS[item && item.kind];
+    const words = clip(item && item.text, LIMITS.text);
+    return label && words ? `${label}: ${words}` : "";
+  }
+
   function logLine(item) {
     const what = clip(item && item.title, LIMITS.title) || "Logged";
     const note = clip(item && item.text, LIMITS.text);
@@ -805,5 +815,5 @@
     return { xml: "text/xml", txt: "text/plain", csv: "text/csv", json: "application/json", heic: "image/heic", heif: "image/heif", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", mov: "video/quicktime", mp4: "video/mp4" }[ext.toLowerCase()] || t;
   }
 
-  return { exifDate, sweepPick, sweepType, SWEEP_BATCH, APPS, OTHERS, LIMITS, SCAN_KINDS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, tripLine, diaryLine, EXCHANGE_OUTCOMES, exchangeLine, WALK, roomLine, CLOCK, punchLine, callLine, REPAIR, repairLine, FARM, farmLine, witnessDeclaration, helperName, cleanPacket, cleanCheckPacket, checkLine, visitLine, cleanQuestions, answerLine, cleanCard, packetPages, find, validToken, validCid, HUB, hubApps, cleanHub, hubManifest, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance, inventoryLine };
+  return { testifyText, NOTE_KINDS, exifDate, sweepPick, sweepType, SWEEP_BATCH, APPS, OTHERS, LIMITS, SCAN_KINDS, QUICKLOG_DEFAULT, STATES, sharedParts, cleanConfig, logLine, localDay, recordingNotice, sha256Hex, MAIL_KINDS, MAIL_METHODS, mailLine, receiptCents, receiptLine, tripLine, diaryLine, EXCHANGE_OUTCOMES, exchangeLine, WALK, roomLine, CLOCK, punchLine, callLine, REPAIR, repairLine, FARM, farmLine, witnessDeclaration, helperName, cleanPacket, cleanCheckPacket, checkLine, visitLine, cleanQuestions, answerLine, cleanCard, packetPages, find, validToken, validCid, HUB, hubApps, cleanHub, hubManifest, fileName, checkFile, cleanItem, scope, manifest, offlineFiles, scripts, page, counts, provenance, inventoryLine };
 });

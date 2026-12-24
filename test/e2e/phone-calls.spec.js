@@ -50,6 +50,10 @@ test("Call notes: a call written on the phone goes to Correspondence with its pr
     promised: "Call back with the tracking number", followUp: "2026-03-05", source: "phone", summary: "She said the check was mailed on the 3rd. I asked for the tracking number." });
   expect(e.photos).toHaveLength(1);
   expect(e.record).toBe(e.photos[0]);
+  // What was written about the call is a Testify note too (#1428), with the screenshot and the app it came from
+  const note = await page.evaluate(() => caseData.testify[0]);
+  expect(note).toMatchObject({ text: "Call notes: She said the check was mailed on the 3rd. I asked for the tracking number.", source: "phone", ref: "Call notes", files: e.photos });
+  expect(note.sha256).toMatch(/^[0-9a-f]{64}$/);
 
   await page.evaluate(() => { document.querySelectorAll("dialog[open]").forEach(d => d.close()); openCorrespondence(); });
   const dlg = page.locator("dialog[open]").last();
