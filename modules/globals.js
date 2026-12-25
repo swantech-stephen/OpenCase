@@ -74,7 +74,7 @@ var aiAvailable = false;
 
 // What the combined document list in the left sidebar shows (issue #82): a category filter and a sort order.
 // See document-list.js; kept for this page visit only.
-var documentView = { filter: "all", sort: "category" };
+var documentView = { filter: "all", sort: "category", layout: "cards", size: "m", wide: false, open: "" };
 
 // The recorded agent run the demo is playing or has played (demo-agent-run.js): { key, turns, at, fast }, or null.
 // While it is set the chat shows without an AI model, and the model's messages come from the recording.

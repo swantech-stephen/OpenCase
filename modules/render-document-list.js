@@ -12,7 +12,11 @@ window.renderDocumentList = function renderDocumentList() {
 
   const all = DocumentList.items(caseData);
   const tags = CaseDocs.tagSummary(caseData).filter(t => !t.standard);
+  restoreDocumentLayout();
   const view = DocumentList.normalizeView(documentView, tags.map(t => t.name));
+  document.getElementById("app-container")?.classList.toggle("left-wide", view.wide);
+  listEl.dataset.layout = view.layout;
+  listEl.dataset.size = view.size;
   documentView = view;
   const shown = DocumentList.arrange(all, view);
 
@@ -31,12 +35,16 @@ window.renderDocumentList = function renderDocumentList() {
   const exhibits = CaseDocs.exhibits(caseData);
   const discovery = CaseDocs.discovery(caseData);
   window.duplicateGroupsCache = DuplicateFiles.groups(caseData);   // read by duplicateNoteHtml while the cards draw
-  const cards = shown.map(item => {
+  const cardOf = item => {
     if (item.kind === "exhibit") return exhibitCardHtml(exhibits[item.index], item.index);
     if (item.kind === "answer") return answerCardHtml();
     if (item.kind === "complaint") return complaintCardHtml();
     return discoveryCardHtml(discovery[item.index], item.index);
-  }).join("");
+  };
+  // List, Grid and Pages draw a line or tiles for each document; the one that is open has its full card under it
+  const cards = view.layout === "cards"
+    ? shown.map(cardOf).join("")
+    : shown.length ? `<div class="doc-tiles doc-tiles-${view.layout}">${shown.map(item => documentTileHtml(item, view) + (view.open === DocumentList.keyOf(item) ? `<div class="doc-open-card">${cardOf(item)}</div>` : "")).join("")}</div>` : "";
 
   listEl.innerHTML = bars + (cards || `<p class="panel-hint" style="margin-top: 12px;">No documents match this filter.</p>`);
   hydratePageImages(listEl); // page thumbnails get their images here, not in the HTML (issue #70)
@@ -67,9 +75,15 @@ window.documentToolbarHtml = function documentToolbarHtml(view, counts, tags, sh
           ${DocumentList.SORTS.map(s => `<option value="${s.value}"${view.sort === s.value ? " selected" : ""}>${s.label}</option>`).join("")}
         </select>
       </label>
+      <span class="document-layout" role="group" aria-label="Show documents as">
+        ${DocumentList.LAYOUTS.map(l => `<button type="button" class="btn-action document-layout-btn" aria-pressed="${view.layout === l.value}" title="${esc(l.hint)}" onclick="setDocumentLayout('${l.value}')">${esc(l.label)}</button>`).join("")}
+      </span>
+      ${view.layout === "grid" || view.layout === "pages" ? `<label class="document-sort document-size"><span class="field-label">Tiles</span>
+        <select class="field-input" aria-label="Tile size" onchange="setDocumentTileSize(this.value)">${DocumentList.SIZES.map(s => `<option value="${s.value}"${view.size === s.value ? " selected" : ""}>${s.label}</option>`).join("")}</select></label>` : ""}
+      <button type="button" class="btn-action document-wide-btn" aria-pressed="${view.wide}" onclick="toggleDocumentWide()" title="Make this panel wider, for more across">${view.wide ? "Narrower" : "Wider"}</button>
       <span class="collapse-all-actions">
         ${tags.length ? `<button type="button" class="btn-action" onclick="openTagManager()" title="Rename, recolor or delete custom tags">${icon("tag")} Manage tags</button>` : ""}
-        ${shownCount > 1 ? `<button type="button" class="btn-action" onclick="setAllDocumentsCollapsed(false)">Expand all</button><button type="button" class="btn-action" onclick="setAllDocumentsCollapsed(true)">Collapse all</button>` : ""}
+        ${shownCount > 1 && view.layout === "cards" ? `<button type="button" class="btn-action" onclick="setAllDocumentsCollapsed(false)">Expand all</button><button type="button" class="btn-action" onclick="setAllDocumentsCollapsed(true)">Collapse all</button>` : ""}
       </span>
     </div>
   `;

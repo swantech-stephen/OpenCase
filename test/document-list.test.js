@@ -85,9 +85,18 @@ test("arrange does not reorder the list it was given", () => {
 });
 
 test("normalizeView falls back to the defaults and drops filters for tags that are gone", () => {
-  assert.deepEqual(DocumentList.normalizeView(null), { filter: "all", sort: "category" });
-  assert.deepEqual(DocumentList.normalizeView({ filter: "answer", sort: "tag" }), { filter: "answer", sort: "tag" });
-  assert.deepEqual(DocumentList.normalizeView({ filter: "x", sort: "y" }), { filter: "all", sort: "category" });
-  assert.deepEqual(DocumentList.normalizeView({ filter: "tag:medical" }, ["Medical"]), { filter: "tag:Medical", sort: "category" });
-  assert.deepEqual(DocumentList.normalizeView({ filter: "tag:Old" }, ["Medical"]), { filter: "all", sort: "category" });
+  assert.deepEqual(DocumentList.normalizeView(null), { filter: "all", sort: "category", layout: "cards", size: "m", wide: false, open: "" });
+  assert.deepEqual(DocumentList.normalizeView({ filter: "answer", sort: "tag", layout: "cards", size: "m", wide: false, open: "" }), { filter: "answer", sort: "tag", layout: "cards", size: "m", wide: false, open: "" });
+  assert.deepEqual(DocumentList.normalizeView({ filter: "x", sort: "y", layout: "cards", size: "m", wide: false, open: "" }), { filter: "all", sort: "category", layout: "cards", size: "m", wide: false, open: "" });
+  assert.deepEqual(DocumentList.normalizeView({ filter: "tag:medical" }, ["Medical"]), { filter: "tag:Medical", sort: "category", layout: "cards", size: "m", wide: false, open: "" });
+  assert.deepEqual(DocumentList.normalizeView({ filter: "tag:Old" }, ["Medical"]), { filter: "all", sort: "category", layout: "cards", size: "m", wide: false, open: "" });
+});
+
+test("normalizeView keeps a known layout, tile size, the wide panel and the open document", () => {
+  const v = DocumentList.normalizeView({ layout: "grid", size: "l", wide: true, open: "exhibit:2" });
+  assert.deepEqual([v.layout, v.size, v.wide, v.open], ["grid", "l", true, "exhibit:2"]);
+  const bad = DocumentList.normalizeView({ layout: "wall", size: "xl", wide: "yes", open: "exhibit:x" });
+  assert.deepEqual([bad.layout, bad.size, bad.wide, bad.open], ["cards", "m", false, ""]);
+  assert.deepEqual(DocumentList.LAYOUTS.map(l => l.value), ["cards", "list", "grid", "pages"]);
+  assert.equal(DocumentList.keyOf({ kind: "discovery", index: 3 }), "discovery:3");
 });

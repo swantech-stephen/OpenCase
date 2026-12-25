@@ -26,6 +26,15 @@
     { value: "tag", label: "Tag" }
   ];
   const TAG_PREFIX = "tag:";
+  // How the list is drawn: full cards, one line each, a tile per document, or a tile per page
+  const LAYOUTS = [
+    { value: "cards", label: "Cards", hint: "Everything about each document" },
+    { value: "list", label: "List", hint: "One line for each document" },
+    { value: "grid", label: "Grid", hint: "A tile with the first page of each document" },
+    { value: "pages", label: "Pages", hint: "Every page as a tile" }
+  ];
+  const SIZES = [{ value: "s", label: "Small" }, { value: "m", label: "Medium" }, { value: "l", label: "Large" }];
+  const keyOf = item => (item ? `${item.kind}:${item.index}` : "");
 
   const pageCount = doc => (doc && Array.isArray(doc.pages) ? doc.pages.length : 0);
   const byText = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: "base" });
@@ -93,9 +102,13 @@
     }
     return {
       filter,
-      sort: SORTS.some(s => s.value === v.sort) ? v.sort : "category"
+      sort: SORTS.some(s => s.value === v.sort) ? v.sort : "category",
+      layout: LAYOUTS.some(l => l.value === v.layout) ? v.layout : "cards",
+      size: SIZES.some(s => s.value === v.size) ? v.size : "m",
+      wide: v.wide === true,
+      open: typeof v.open === "string" && /^(exhibit|answer|complaint|discovery):\d+$/.test(v.open) ? v.open : ""
     };
   }
 
-  return { CATEGORIES, KINDS, SORTS, TAG_PREFIX, items, counts, arrange, matches, normalizeView, tagFilter, filterTag };
+  return { CATEGORIES, KINDS, SORTS, LAYOUTS, SIZES, keyOf, TAG_PREFIX, items, counts, arrange, matches, normalizeView, tagFilter, filterTag };
 });

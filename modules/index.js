@@ -1054,6 +1054,7 @@ import "./exhibit-tag-html.js";
 import "./go-to-exhibit-ref.js";
 import "./document-list.js";
 import "./render-document-list.js";
+import "./document-tiles.js";
 import "./set-document-view.js";
 import "./change-document-category.js";
 import "./document-tags-html.js";
