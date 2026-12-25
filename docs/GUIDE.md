@@ -185,6 +185,8 @@ Every file you add goes into one **Documents** list in the left sidebar and star
 
 The buttons above the list filter by category or by tag, each with a count. **Sort by** orders the list by category, name, page count or tag. Tags are searched by Ctrl+F and listed with each exhibit for the AI.
 
+**Cards, List, Grid, Pages** choose how the documents are drawn. Cards shows everything about each one. List is one line each: name, description, tags and page count. Grid is a tile with each document's first page, and Pages is a tile for every page; **Tiles** sets their size. **Wider** makes the panel about half the window, for more tiles across. In List, Grid and Pages, a tile's picture opens the page full size, and its name opens the document's full card in place. A link to a document from a fact or a search opens its card the same way. The choice is kept on this computer.
+
 Cases saved before tags existed (with separate exhibit, answer and discovery lists) open as before: they are converted when they load, and keep everything.
 
 ### Viewing pages

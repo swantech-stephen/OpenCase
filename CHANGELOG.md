@@ -8,6 +8,7 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 
 ### New
 
+- **Documents as a list, a grid or pages.** The documents panel can show one line per document, a tile with each document's first page, or a tile for every page, in three sizes, and can be made wider. A document's name opens its full card in place.
 - **Packs.** Sets of tools stay out of the menus until a matter needs them: everyday disputes, discovery, court procedure, motions, trial, after judgment, business records and farm records. Turn them on under Case → More → Packs; Ctrl+K still finds a hidden tool and offers to turn its pack on. A pack that is off isn't offered to the AI either, which helps a small model pick the right tool.
 
 ### Changed

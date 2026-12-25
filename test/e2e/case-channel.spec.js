@@ -72,8 +72,10 @@ test("Case channel: a note rolling on the channel goes into the case with one pr
   const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the channel window" }).click()]);
   await win.setViewportSize({ width: 1280, height: 720 });
   await expect(win.locator(".ch-guide")).toBeVisible();
-  // find the note card
-  for (let i = 0; i < 6 && !(await win.locator(".ch-card", { hasText: "Saw the wolf" }).count()); i++) await win.keyboard.press("ArrowRight");
+  // find the note's card in Notes. Which segment comes first changes with the day, and the same note can also be a
+  // Loose ends card ("A note not in the case yet"), which leaves the program once the note is in the case.
+  const onNote = async () => (await win.locator(".ch-card", { hasText: "Saw the wolf" }).count()) && !(await win.locator(".ch-card", { hasText: "not in the case yet" }).count());
+  for (let i = 0; i < 14 && !(await onNote()); i++) await win.keyboard.press("ArrowRight");
   await expect(win.locator(".ch-card")).toContainText("Saw the wolf at the fence again");
   await win.keyboard.press("a");
   await expect(win.locator(".ch-toast")).toHaveText("Note N1 added to the chronology as Pending.");
