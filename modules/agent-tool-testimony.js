@@ -3,7 +3,7 @@
 // person adds on the My statements panel (open-testimony.js); nothing is kept on its own.
 (function () {
   const clip = (t, n) => { const s = String(t || ""); return s.length > n ? `${s.slice(0, n)}…` : s; };
-  const day = at => (at ? new Date(at).toISOString().slice(0, 10) : "");
+  const day = at => Testimony.dayOf(at);   // the local day it was said
 
   AgentTools.register({
     name: "read_my_statements",

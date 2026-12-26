@@ -152,7 +152,7 @@
     return { removed: violationId };
   }
 
-  const today = now => new Date(now || Date.now()).toISOString().slice(0, 10);
+  const today = now => { const d = new Date(now || Date.now()); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };   // the local day
 
   /** Where an order stands and what's missing before a motion: { breached, overdue, gaps: [text], conferralNeeded } */
   function status(caseData, orderOrId, { now } = {}) {

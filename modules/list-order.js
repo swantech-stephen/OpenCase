@@ -29,7 +29,10 @@
     if (iso) return Date.UTC(+iso[1], +iso[2] - 1, +(iso[3] || 1));
     const us = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/.exec(s);
     if (us) return Date.UTC(us[3].length === 2 ? 2000 + +us[3] : +us[3], +us[1] - 1, +us[2]);
-    const t = Date.parse(s.replace(/(\d)(st|nd|rd|th)\b/g, "$1"));
+    // "March 6, 2026" is read where the person is; the day it names is kept, like the forms above, so the same day
+    // written two ways sorts as one day
+    const d = new Date(s.replace(/(\d)(st|nd|rd|th)\b/g, "$1"));
+    const t = Number.isNaN(d.getTime()) ? NaN : Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
     return Number.isNaN(t) ? NaN : t;
   }
 

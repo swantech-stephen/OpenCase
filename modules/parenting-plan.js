@@ -214,7 +214,7 @@
   }
 
   function warnings(caseData, { now = new Date() } = {}) {
-    const plan = read(caseData), today = iso(now.getTime());
+    const plan = read(caseData), today = iso(now.getTime() - now.getTimezoneOffset() * 60000);
     const out = [];
     if (!plan.children.length) out.push("Add the children (initials and birth dates).");
     plan.children.forEach(c => {

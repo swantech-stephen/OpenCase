@@ -11,7 +11,7 @@
   const isDate = d => /^\d{4}-\d{2}-\d{2}$/.test(str(d));
   const ms = d => Date.parse(`${d}T12:00:00Z`);
   const iso = t => new Date(t).toISOString().slice(0, 10);
-  const todayIso = () => iso(Date.now());
+  const todayIso = () => { const d = new Date(); return iso(d.getTime() - d.getTimezoneOffset() * 60000); };   // the day where the person is, not UTC's
   const days = (a, b) => Math.round((ms(b) - ms(a)) / 86400000);
   function cents(v) {
     if (v == null || v === "") return null;

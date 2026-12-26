@@ -18,6 +18,12 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 - **"What happened" in any window is a Testify note.** When you write in a window's What happened box (a dog bite, a scam, a billing dispute), the words are also kept as one Testify note named for that window; writing in the box again changes that note. A dated row you add from a one-line What happened box (an entry, an incident, an event) is a note of its own, dated that day.
 - **Your Testify notes are your statements.** My statements lists every Testify note next to what you told the chat and the interview, the agent reads them before it asks you anything, and a statement typed there is saved as a Testify note.
 
+### Fixed
+
+- **Evening dates.** In US time zones, from late afternoon on, several tools took tomorrow as today: the countdowns and "has passed" warnings in fourteen everyday-dispute tools, the parenting plan and Enforce an order, the month and year reviews, the day shown beside a statement, and a backup's file name. They now use the day where you are.
+- **Location history** showed each visit's day and time on the UTC clock, so an evening visit read as the next day. Visits now show on this computer's clock; a time the export wrote with its own offset is kept as written.
+- **Sorting by date** put the same day written two ways ("2026-03-06" and "March 6, 2026") in the wrong order in US time zones.
+
 ## 1.1.0
 
 SuperSuit as everyone's record keeper: records for a home, a farm or a business get their own words and their own tools, and Testify becomes the one place for what you write down.

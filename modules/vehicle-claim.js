@@ -29,7 +29,7 @@
   const isDate = d => /^\d{4}-\d{2}-\d{2}$/.test(str(d));
   const ms = d => Date.parse(`${d}T12:00:00Z`);
   const iso = t => new Date(t).toISOString().slice(0, 10);
-  const todayIso = () => iso(Date.now());
+  const todayIso = () => { const d = new Date(); return iso(d.getTime() - d.getTimezoneOffset() * 60000); };   // the day where the person is, not UTC's
   const num = v => { const n = Number(String(v == null ? "" : v).replace(/[^\d.]/g, "")); return Number.isFinite(n) && String(v).trim() !== "" ? Math.round(n) : null; };
   const addMonths = (d, m) => { const t = new Date(ms(d)); t.setUTCMonth(t.getUTCMonth() + m); return iso(t.getTime()); };
 

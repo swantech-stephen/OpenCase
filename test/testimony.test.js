@@ -86,8 +86,8 @@ test("the context block puts kept notes first and the statements that fit the qu
 });
 
 test("the sheet text lists every statement with its date and source", () => {
-  const c = { interview: { turns: [{ role: "q", text: "What happened?", at: Date.UTC(2026, 0, 2) }, { role: "a", text: "He shoved me.", at: Date.UTC(2026, 0, 2) }] } };
-  T.record(c, "I called the police on January 3.", { at: Date.UTC(2026, 0, 3) });
+  const c = { interview: { turns: [{ role: "q", text: "What happened?", at: new Date(2026, 0, 2, 12).getTime() }, { role: "a", text: "He shoved me.", at: new Date(2026, 0, 2, 12).getTime() }] } };
+  T.record(c, "I called the police on January 3.", { at: new Date(2026, 0, 3, 12).getTime() });
   const s = T.sheetText(c);
   assert.match(s, /1\. 2026-01-02 · Case interview\n   Question: What happened\?\n   He shoved me\./);
   assert.match(s, /2\. 2026-01-03 · Chat\n   I called the police on January 3\./);
@@ -120,4 +120,10 @@ test("Testify notes are statements too: read live, not the archived, empty or al
   assert.equal(T.counts(c).statements, 2);
   assert.match(T.edit(c, "tf-T1", "x").error, /change it in Testify/);
   assert.match(T.remove(c, "tf-T1").error, /in Testify/);
+});
+
+test("a statement's day is the day where the person is, not UTC's", () => {
+  const evening = new Date(2026, 4, 12, 21, 30).getTime();   // 9:30 pm local on May 12
+  assert.equal(T.dayOf(evening), "2026-05-12");
+  assert.equal(T.dayOf(0), "");
 });

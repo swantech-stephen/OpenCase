@@ -141,8 +141,14 @@
     return out;
   }
 
-  const dayOf = t => str(t).slice(0, 10);
-  const timeOfDay = t => { const m = /T(\d{2}:\d{2})/.exec(str(t)); return m ? m[1] : ""; };
+  // A visit is kept as a moment (UTC). Its day and its time of day are shown on this computer's clock, the same
+  // clock a fact's "2025-03-01T18:30" is written in; cutting the UTC text gave the next day all evening in the US.
+  // A time written with its own offset (08:00-05:00) is the clock where the phone was, and one with no zone is
+  // already local: both are kept as written.
+  const p2 = n => String(n).padStart(2, "0");
+  const local = t => { const s = str(t); if (!/T.*Z$/.test(s)) return null; const d = new Date(s); return Number.isNaN(d.getTime()) ? null : d; };
+  const dayOf = t => { const d = local(t); return d ? `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}` : str(t).slice(0, 10); };
+  const timeOfDay = t => { const d = local(t); if (d) return `${p2(d.getHours())}:${p2(d.getMinutes())}`; const m = /T(\d{2}:\d{2})/.exec(str(t)); return m ? m[1] : ""; };
   const placeOf = v => v.name || v.address ? [v.name, v.address].filter(Boolean).join(", ") : `${v.lat}, ${v.lon}`;
   const spanOf = v => { const a = timeOfDay(v.start), b = timeOfDay(v.end); return a && b && a !== b ? `${a}–${b}` : a; };
 
