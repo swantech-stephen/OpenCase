@@ -93,10 +93,11 @@ test("the Android Timeline export: paths fill only the hours visits don't cover"
 });
 
 test("filtering by dates and by place name", () => {
+  const at = (day, hour) => new Date(2025, 2, day, hour).toISOString();   // moments, on this computer's clock
   const visits = [
-    { start: "2025-03-01T08:00:00Z", end: "2025-03-01T09:00:00Z", name: "Office", address: "" },
-    { start: "2025-03-03T08:00:00Z", end: "2025-03-03T09:00:00Z", name: "Gym", address: "5 Elm St" },
-    { start: "2025-03-05T23:00:00Z", end: "2025-03-06T01:00:00Z", name: "Bar", address: "" }
+    { start: at(1, 8), end: at(1, 9), name: "Office", address: "" },
+    { start: at(3, 8), end: at(3, 9), name: "Gym", address: "5 Elm St" },
+    { start: at(5, 23), end: at(6, 1), name: "Bar", address: "" }
   ];
   assert.deepEqual(L.inRange(visits, { from: "2025-03-02" }).map(v => v.name), ["Gym", "Bar"]);
   assert.deepEqual(L.inRange(visits, { to: "2025-03-03" }).map(v => v.name), ["Office", "Gym"]);
@@ -105,9 +106,10 @@ test("filtering by dates and by place name", () => {
 });
 
 test("a fact with a time is checked against that hour, and maxKm sets how far is too far", () => {
+  const at = hour => new Date(2025, 2, 1, hour).toISOString();   // the phone's history keeps moments; the fact's time is local
   const visits = [
-    { start: "2025-03-01T08:00:00Z", end: "2025-03-01T09:00:00Z", lat: 33.749, lon: -84.388, name: "Office", address: "" },
-    { start: "2025-03-01T18:00:00Z", end: "2025-03-01T19:00:00Z", lat: 34.0, lon: -84.0, name: "Home", address: "" }
+    { start: at(8), end: at(9), lat: 33.749, lon: -84.388, name: "Office", address: "" },
+    { start: at(18), end: at(19), lat: 34.0, lon: -84.0, name: "Home", address: "" }
   ];
   const caseData = { documents: [{ id: "Exhibit 2", tags: ["evidence"], pages: [], locationHistory: { visits } }], timeline: [
     { date: "2025-03-01T08:30", event: "At the office.", location: "33.749, -84.388" },
@@ -119,4 +121,14 @@ test("a fact with a time is checked against that hour, and maxKm sets how far is
   assert.match(c[0].text, /around that time shows Home \(18:00–19:00\)/);
   assert.deepEqual(L.conflicts(caseData, { maxKm: 100 }), []);
   assert.deepEqual(L.conflicts({ documents: [], timeline: caseData.timeline }), [], "no history, nothing to compare");
+});
+
+test("a visit's day and time are shown on this computer's clock, not UTC's", () => {
+  const evening = new Date(2025, 4, 12, 21, 30);   // 9:30 pm local on May 12
+  const v = { start: evening.toISOString(), end: new Date(2025, 4, 12, 22, 15).toISOString(), lat: 1, lon: 2, name: "Diner", address: "" };
+  assert.equal(L.dayOf(v.start), "2025-05-12");
+  assert.equal(L.spanOf(v), "21:30–22:15");
+  assert.equal(L.dayOf("2025-05-12T21:30"), "2025-05-12", "a time with no zone is kept as written");
+  assert.equal(L.dayOf("2025-05-12"), "2025-05-12");
+  assert.equal(L.spanOf({ start: "2025-03-01T08:00:00-05:00", end: "2025-03-01T17:00:00-05:00" }), "08:00–17:00", "a time with its own offset is the clock where the phone was");
 });

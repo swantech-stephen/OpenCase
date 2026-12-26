@@ -34,5 +34,5 @@ test("remap points pages at the re-uploaded originals and drops unrestored links
   assert.equal(c.documents[0].pages[0].original.id, "a2");
   assert.equal(c.documents[0].pages[0].original.name, "lease.pdf");
   assert.equal(c.documents[1].pages[0].original, undefined);
-  assert.match(B.fileName(c, new Date("2026-12-10")), /^24-CV-001-backup-2026-12-10\.opencase\.zip$/);
+  assert.match(B.fileName(c, new Date(2026, 11, 10)), /^24-CV-001-backup-2026-12-10\.opencase\.zip$/);
 });

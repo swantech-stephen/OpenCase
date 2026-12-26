@@ -23,7 +23,7 @@
    *   biggest[], service[], dates[], look[], peak, empty }
    * Money is in cents. `peak` is the largest monthly money figure, for drawing the bars.
    */
-  function build(caseData, { year = "", today = new Date().toISOString().slice(0, 10), farm = true, compare = true } = {}) {
+  function build(caseData, { year = "", today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10), farm = true, compare = true } = {}) {
     const M = MR(), c = obj(caseData);
     const y = isYear(year) ? str(year) : today.slice(0, 4);
     const built = Array.from({ length: 12 }, (_, i) => M.build(c, { month: `${y}-${two(i + 1)}`, today, farm }));
@@ -63,7 +63,7 @@
   }
 
   /** The years that have anything in them, newest first, always with the current one */
-  function years(caseData, { today = new Date().toISOString().slice(0, 10) } = {}) {
+  function years(caseData, { today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) } = {}) {
     return [...new Set([today.slice(0, 4), ...MR().months(caseData, { today }).map(m => m.slice(0, 4))])].sort().reverse();
   }
 

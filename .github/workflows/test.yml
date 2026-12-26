@@ -20,6 +20,10 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm test
+      # Again on a US clock: a date cut from a UTC timestamp is tomorrow's all evening there (#1415)
+      - run: npm test
+        env:
+          TZ: America/Los_Angeles
   # The browser tests run one file at a time (workers: 1), so they are split across parallel jobs to keep
   # each one well under its time limit as the suite grows. Add a shard here if a job gets near 30 minutes.
   e2e:

@@ -17,7 +17,7 @@
   const isDate = d => /^\d{4}-\d{2}-\d{2}$/.test(str(d));
   const ms = d => Date.parse(`${d}T12:00:00Z`);
   const iso = t => new Date(t).toISOString().slice(0, 10);
-  const todayIso = () => iso(Date.now());
+  const todayIso = () => { const d = new Date(); return iso(d.getTime() - d.getTimezoneOffset() * 60000); };   // the day where the person is, not UTC's
   const arr = v => (Array.isArray(v) ? v : []);
   const addDays = (d, n) => iso(ms(d) + n * 86400000);
   function addBusinessDays(d, n) {

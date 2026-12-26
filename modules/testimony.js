@@ -188,7 +188,7 @@
     };
   }
 
-  const day = at => (at ? new Date(at).toISOString().slice(0, 10) : "");
+  const day = at => { if (!at) return ""; const d = new Date(at); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };   // the local day it was said
   const line = s => `- ${day(s.at) ? `(${day(s.at)}, ${SOURCES[s.source] || s.source}) ` : ""}${s.question ? `Asked "${clip(s.question, 120)}": ` : ""}${str(s.text).replace(/\s+/g, " ").trim()}`;
 
   /**
@@ -244,5 +244,5 @@
     return { statements: all(caseData).length, notes: kept(caseData).length, pending: pending(caseData).length };
   }
 
-  return { SOURCES, MAX_NOTE, looksLikeTestimony, record, interviewStatements, testifyStatements, all, edit, remove, addNote, setNote, removeNote, kept, pending, search, contextBlock, sheetText, counts };
+  return { dayOf: day, SOURCES, MAX_NOTE, looksLikeTestimony, record, interviewStatements, testifyStatements, all, edit, remove, addNote, setNote, removeNote, kept, pending, search, contextBlock, sheetText, counts };
 });

@@ -87,7 +87,7 @@
   const fileName = (caseData, date) => {
     const info = caseData?.caseInfo || {};
     const base = String(info.caseNumber || info.caseTitle || "case").replace(/[^\w.-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 60) || "case";
-    return `${base}-backup-${(date || new Date()).toISOString().slice(0, 10)}.opencase.zip`;
+    return `${base}-backup-${(d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10))(date || new Date())}.opencase.zip`;
   };
 
   return { FORMAT, VERSION, CASE_FILE, MANIFEST_FILE, originalsOf, pathOf, manifest, check, remap, fileName, safeName };

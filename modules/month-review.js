@@ -37,7 +37,7 @@
    *   notes: { count, first[] }, events[], service[], passed[], coming[], look[], empty }
    * Money is in cents. `passed` are dates that fell in the month (done or not); `coming` fall in the next one.
    */
-  function build(caseData, { month = "", today = new Date().toISOString().slice(0, 10), farm = true } = {}) {
+  function build(caseData, { month = "", today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10), farm = true } = {}) {
     const c = obj(caseData);
     const m = isMonth(month) ? month : today.slice(0, 7);
     const within = d => str(d).slice(0, 7) === m;
@@ -77,7 +77,7 @@
   }
 
   /** The months that have anything in them, newest first, always with the current one */
-  function months(caseData, { today = new Date().toISOString().slice(0, 10) } = {}) {
+  function months(caseData, { today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) } = {}) {
     const c = obj(caseData), seen = new Set([today.slice(0, 7)]);
     const add = d => { const m = str(d).slice(0, 7); if (isMonth(m)) seen.add(m); };
     arr(obj(c.payments).lines).forEach(l => add(l && l.date));
